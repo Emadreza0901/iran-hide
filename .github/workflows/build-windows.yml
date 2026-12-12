@@ -42,7 +42,7 @@ jobs:
     continue-on-error: true
     env:
       USE_SIGNPATH: ${{ inputs.release && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
-    HAS_WINDOWS_SIGNING: ${{ secrets.WINDOWS_SIGNING_KEY != '' || (secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_CERT_PROFILE != '') }}
+      HAS_WINDOWS_SIGNING: ${{ secrets.WINDOWS_SIGNING_KEY != '' || (secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_CERT_PROFILE != '') }}
     permissions:
       contents: read
       # signpath/github-action-submit-signing-request reads the uploaded artifacts.
