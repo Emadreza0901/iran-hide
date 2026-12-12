@@ -1,3 +1,13 @@
+# IRAN HIDE
+
+IRAN HIDE is an independent, **non-commercial** fork of [Hiddify App](https://github.com/hiddify/hiddify-app). The upstream project and its contributors retain their original attribution.
+
+This fork is being rebranded for the IRAN HIDE project. Initial changes include the Android and Windows display name, a blue theme seed, and a distinct in-app logo. Connection and protocol functionality remain based on the upstream project.
+
+The source remains open under the [Hiddify Extended GPL v3](LICENSE.md). This repository is kept as a fork of the upstream project and changes are documented here.
+
+---
+
 <div dir="ltr" align=center>
 
 [**فارسی 🇮🇷**](README_fa.md) / [**Русский 🇷🇺**](README_ru.md) / [**简体中文 🇨🇳**](README_cn.md) / [**日本語 🇯🇵**](README_ja.md) / [**Português-BR 🇧🇷**](README_br.md)
@@ -5,7 +15,7 @@
 </div>
 <br>
 
-<p align="center"><img src="https://raw.githubusercontent.com/hiddify/hiddify.com/main/docs/assets/hiddify-app-logo.svg" width=56% alt="Hiddify" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Emadreza0901/iran-hide/iran-hide/branding/assets/images/logo.svg" width=56% alt="IRAN HIDE" /></p>
 <br>
 
 <div align="center">
