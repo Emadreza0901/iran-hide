@@ -42,6 +42,7 @@ jobs:
     continue-on-error: true
     env:
       USE_SIGNPATH: ${{ inputs.release && vars.SIGNPATH_SIGNING_POLICY_SLUG != '' }}
+    HAS_WINDOWS_SIGNING: ${{ secrets.WINDOWS_SIGNING_KEY != '' || (secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_CERT_PROFILE != '') }}
     permissions:
       contents: read
       # signpath/github-action-submit-signing-request reads the uploaded artifacts.
@@ -73,7 +74,7 @@ jobs:
           generated-code: true
 
       - name: Configure code signing
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         env:
           AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
           AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
@@ -101,6 +102,17 @@ jobs:
       # are signed (reduces Sysmon/AV "unsigned dropper" noise).
       - name: Build the Release tree
         run: make windows-validate
+
+      # Without a signing certificate, publish the raw Release folder as an unsigned
+      # test build. GitHub wraps this artifact as a downloadable ZIP; no installer is produced.
+      - name: Upload unsigned Windows test build
+        if: inputs.release && env.HAS_WINDOWS_SIGNING != 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-unsigned-test
+          path: build/windows/x64/runner/Release
+          retention-days: 7
+          if-no-files-found: error
 
       # Inno Setup's setup engine (Setup.tmp while installing, unins000.exe afterwards) must be
       # signed before Setup.exe is compiled. Without a Sign Tool the compiler writes it unsigned to
@@ -181,7 +193,7 @@ jobs:
       # The portable zip is a separate build (portable=true); fastforge runs the
       # sign_release_tree.sh hook in it too.
       - name: Build the portable zip
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         env: *signing-env
         run: make windows-zip-release
 
@@ -190,12 +202,12 @@ jobs:
       # signs the Release tree right before Inno/MSIX read it. The Inno compiler then signs
       # Setup.exe and the uninstaller through the "hiddifysign" Sign Tool (HIDDIFY_INNO_SIGNTOOL).
       - name: Package Setup.exe
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         env: *signing-env
         run: make windows-exe-release
 
       - name: Package the MSIX
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         env: *signing-env
         run: make windows-msix-release
 
@@ -210,7 +222,7 @@ jobs:
 
       # The names must match prepare_release_notes.py, windows-store-sync.yml and the README.
       - name: Collect the packages
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         run: |
           Get-ChildItem -Path dist -Recurse | Select-Object FullName
           New-Item -ItemType Directory -Path out -Force | Out-Null
@@ -269,7 +281,7 @@ jobs:
       # confirm the files come from this public CI, which is what false-positive dispute forms
       # ask for.
       - name: Attest build provenance
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         continue-on-error: true
         uses: actions/attest-build-provenance@v4
         with:
@@ -287,7 +299,7 @@ jobs:
           dart run sentry_dart_plugin
 
       - name: Upload the artifact
-        if: inputs.release
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: windows
