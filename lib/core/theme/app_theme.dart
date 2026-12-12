@@ -8,8 +8,11 @@ class AppTheme {
   final AppThemeMode mode;
   final String fontFamily;
 
+  static const Color _iranHideBlue = Color(0xFF1677E8);
+
   ThemeData lightTheme(ColorScheme? lightColorScheme) {
-    final ColorScheme scheme = lightColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0));
+    final ColorScheme scheme = lightColorScheme ??
+        ColorScheme.fromSeed(seedColor: _iranHideBlue);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -19,8 +22,8 @@ class AppTheme {
   }
 
   ThemeData darkTheme(ColorScheme? darkColorScheme) {
-    final ColorScheme scheme =
-        darkColorScheme ?? ColorScheme.fromSeed(seedColor: const Color(0xFF293CA0), brightness: Brightness.dark);
+    final ColorScheme scheme = darkColorScheme ??
+        ColorScheme.fromSeed(seedColor: _iranHideBlue, brightness: Brightness.dark);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -38,9 +41,6 @@ class AppTheme {
       AppThemeMode.black => true,
     };
     final def = CupertinoThemeData(brightness: isDark ? Brightness.dark : Brightness.light);
-    // final def = CupertinoThemeData(brightness: Brightness.dark);
-
-    // return def;
     final defaultMaterialTheme = isDark ? darkTheme(darkColorScheme) : lightTheme(lightColorScheme);
     return MaterialBasedCupertinoThemeData(
       materialTheme: defaultMaterialTheme.copyWith(
@@ -54,7 +54,7 @@ class AppTheme {
             pickerTextStyle: def.textTheme.pickerTextStyle.copyWith(fontFamily: fontFamily),
             dateTimePickerTextStyle: def.textTheme.dateTimePickerTextStyle.copyWith(fontFamily: fontFamily),
             tabLabelTextStyle: def.textTheme.tabLabelTextStyle.copyWith(fontFamily: fontFamily),
-          ).copyWith(),
+          ),
           barBackgroundColor: def.barBackgroundColor,
           scaffoldBackgroundColor: def.scaffoldBackgroundColor,
         ),
