@@ -210,8 +210,8 @@ flutter_gen:
 # Android: LaunchTheme and NormalTheme show res/drawable/splash_window.xml (the logo on
 # @color/splash_background) until Flutter's first frame; keep it there when regenerating.
 flutter_native_splash:
-  color: "#FBF8FF"
-  color_dark: "#121318"
+  color: "#071426"
+  color_dark: "#071426"
   image: assets/images/source/ic_launcher_splash.png
   android_gravity: center
   android_12:
