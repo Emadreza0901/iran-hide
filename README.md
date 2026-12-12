@@ -15,7 +15,7 @@ The source remains open under the [Hiddify Extended GPL v3](LICENSE.md). This re
 </div>
 <br>
 
-<p align="center"><img src="https://raw.githubusercontent.com/Emadreza0901/iran-hide/iran-hide/branding/assets/images/logo.svg" width=56% alt="IRAN HIDE" /></p>
+<p align="center"><img src="assets/images/logo.svg" width=56% alt="IRAN HIDE" /></p>
 <br>
 
 <div align="center">
