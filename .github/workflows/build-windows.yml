@@ -181,7 +181,7 @@ jobs:
       # The steps below that sign need the credentials: the `&signing-env` block, which the
       # other signing steps reuse as `*signing-env`.
       - name: Sign the Release tree
-        if: inputs.release && env.USE_SIGNPATH != 'true'
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true' && env.USE_SIGNPATH != 'true'
         env: &signing-env
           WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -215,7 +215,7 @@ jobs:
       # verify as signed (MSVC runtimes; pre-signed Release PE). With SignPath the zip's PE files
       # are signed already, the MSIX was signed by the msix tool and Setup.exe goes to SignPath.
       - name: Sign the packages
-        if: inputs.release && env.USE_SIGNPATH != 'true'
+        if: inputs.release && env.HAS_WINDOWS_SIGNING == 'true' && env.USE_SIGNPATH != 'true'
         env: *signing-env
         run: |
           & .\windows\scripts\sign_windows_artifacts.ps1 -Path dist
