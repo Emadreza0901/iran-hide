@@ -5,22 +5,15 @@
 #include "flutter_window.h"
 #include "utils.h"
 #include "app_links/app_links_plugin_c_api.h"
-// #include <protocol_handler_windows/protocol_handler_windows_plugin_c_api.h>
 
 bool SendAppLinkToInstance(const std::wstring &title)
 {
-  // Find our exact window
   HWND hwnd = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", title.c_str());
-
   if (hwnd)
   {
-    // Dispatch new link to current window
     SendAppLink(hwnd);
-
-    // (Optional) Restore our window to front in same state
     WINDOWPLACEMENT place = {sizeof(WINDOWPLACEMENT)};
     GetWindowPlacement(hwnd, &place);
-
     switch (place.showCmd)
     {
     case SW_SHOWMAXIMIZED:
@@ -33,88 +26,66 @@ bool SendAppLinkToInstance(const std::wstring &title)
       ShowWindow(hwnd, SW_NORMAL);
       break;
     }
-
     SetWindowPos(0, HWND_TOP, 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOMOVE);
     SetForegroundWindow(hwnd);
-    // END (Optional) Restore
-
-    // Window has been found, don't create another one.
     return true;
   }
-
   return false;
 }
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command)
 {
+  constexpr wchar_t kWindowTitle[] = L"IRAN HIDE";
+  constexpr wchar_t kInstanceMutex[] = L"IRANHIDE_Mutex";
 
-  // A launch at login (the Run key, the Startup folder shortcut or the MSIX startup task) can
-  // find a copy that another of those entries already started. Showing that copy's window, as a
-  // second launch by hand does, would undo a silent start, so this one just leaves.
   if (wcsstr(command_line, L"--autostart") != nullptr &&
-      ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Hiddify") != nullptr)
+      ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", kWindowTitle) != nullptr)
   {
     return EXIT_SUCCESS;
   }
 
-  // Replace "example" with the generated title found as parameter of `window.Create` in this file.
-  // You may ignore the result if you need to create another window.
-  if (SendAppLinkToInstance(L"Hiddify"))
+  if (SendAppLinkToInstance(kWindowTitle))
   {
     return EXIT_SUCCESS;
   }
 
-  HANDLE hMutexInstance = CreateMutex(NULL, TRUE, L"HiddifyMutex");
-  HWND handle = FindWindowA(NULL, "Hiddify");
+  HANDLE hMutexInstance = CreateMutex(NULL, TRUE, kInstanceMutex);
+  HWND handle = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", kWindowTitle);
 
   if (GetLastError() == ERROR_ALREADY_EXISTS)
   {
-    // Explicit paths instead of DartProject(L"data"): the ICU table ships as
-  // data\icudtl.bin (not .dat), because antivirus sandboxes feed every *.dat in
-  // an archive to rundll32 and trip "DLL with spoofed extension" rules.
-  flutter::DartProject project(L"data\\flutter_assets", L"data\\icudtl.bin",
-                               L"data\\app.so");
+    flutter::DartProject project(L"data\\\\flutter_assets", L"data\\\\icudtl.bin",
+                                 L"data\\\\app.so");
     std::vector<std::string> command_line_arguments = GetCommandLineArguments();
     project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
     FlutterWindow window(project);
-    if (window.SendAppLinkToInstance(L"Hiddify"))
+    if (window.SendAppLinkToInstance(kWindowTitle))
     {
-      return false;
+      return EXIT_SUCCESS;
     }
-
-    WINDOWPLACEMENT place = {sizeof(WINDOWPLACEMENT)};
-    GetWindowPlacement(handle, &place);
-    ShowWindow(handle, SW_NORMAL);
-    return 0;
+    if (handle != nullptr)
+    {
+      ShowWindow(handle, SW_NORMAL);
+    }
+    return EXIT_SUCCESS;
   }
 
-  // Attach to console when present (e.g., 'flutter run') or create a
-  // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent())
   {
     CreateAndAttachConsole();
   }
 
-  // Initialize COM, so that it is available for use in the library and/or
-  // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-
-  // Explicit paths instead of DartProject(L"data"): the ICU table ships as
-  // data\icudtl.bin (not .dat), because antivirus sandboxes feed every *.dat in
-  // an archive to rundll32 and trip "DLL with spoofed extension" rules.
-  flutter::DartProject project(L"data\\flutter_assets", L"data\\icudtl.bin",
-                               L"data\\app.so");
-
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
-
+  flutter::DartProject project(L"data\\\\flutter_assets", L"data\\\\icudtl.bin",
+                               L"data\\\\app.so");
+  std::vector<std::string> command_line_arguments = GetCommandLineArguments();
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Hiddify", origin, size))
+  if (!window.Create(kWindowTitle, origin, size))
   {
     return EXIT_FAILURE;
   }
