@@ -28,7 +28,7 @@ on:
 env:
   CHANNEL: ${{ inputs.channel }}
   SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-  HAS_APPLE_SIGNING: ${{ env.HAS_APPLE_SIGNING == 'true' }}
+  HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '' }}
 
 jobs:
   build:
