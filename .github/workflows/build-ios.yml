@@ -25,7 +25,7 @@ on:
 env:
   CHANNEL: ${{ inputs.channel }}
   SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-  HAS_APPLE_SIGNING: ${{ env.HAS_APPLE_SIGNING == 'true' }}
+  HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '' }}
 
 jobs:
   build:
@@ -50,11 +50,11 @@ jobs:
           generated-code: true
 
       - name: Build without code signing
-        if: ${{ !inputs.release || secrets.APPLE_CERTIFICATE_P12 == '' || secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 == '' }}
+        if: ${{ !inputs.release || env.HAS_APPLE_SIGNING != 'true' }}
         run: make ios-validate
 
       - name: Smoke test the production app in the simulator
-        if: ${{ !inputs.release || secrets.APPLE_CERTIFICATE_P12 == '' || secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 == '' }}
+        if: ${{ !inputs.release || env.HAS_APPLE_SIGNING != 'true' }}
         timeout-minutes: 30
         run: bash .github/scripts/smoke_test_ios_simulator.sh
 
