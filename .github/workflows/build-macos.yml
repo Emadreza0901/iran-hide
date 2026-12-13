@@ -34,28 +34,23 @@ jobs:
     name: ${{ matrix.platform }}
     runs-on: xcode-27
     timeout-minutes: 60
-    # A failed build does not stop the release of the other platforms.
     continue-on-error: true
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        # `platform` is the Makefile prefix and the artifact name. The App Store build needs the
-        # signing certificates, so it is built for a release only.
         platform: ${{ fromJSON(inputs.release && '["macos", "macos-appstore"]' || '["macos"]') }}
     steps:
       - uses: actions/checkout@v6
 
       - uses: ./.github/actions/apple-signing
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != ''
         with:
           p12-base64: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
           profiles-targz-base64: ${{ secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 }}
 
-      # With a Developer ID the VPN runs in the packet tunnel system extension. Without one, the
-      # build is signed ad hoc and its VPN runs in the root helper the user installs.
       - name: Choose Developer ID or ad hoc signing
         if: matrix.platform == 'macos'
         env:
@@ -65,11 +60,11 @@ jobs:
           set -euo pipefail
           signing_config="$RUNNER_TEMP/hiddify-macos-signing.xcconfig"
           if [[ "$SIGN_RELEASE" == 'true' && -n "$MACOS_SIGNING_XCCONFIG" ]]; then
-            printf '%s\n' "$MACOS_SIGNING_XCCONFIG" > "$signing_config"
+            printf '%s\\n' "$MACOS_SIGNING_XCCONFIG" > "$signing_config"
             echo 'MACOS_DEVELOPER_ID=true' >> "$GITHUB_ENV"
           else
             if [[ "$SIGN_RELEASE" == 'true' ]]; then
-              echo '::warning::APPLE_MACOS_SIGNING_XCCONFIG is not set, so the macOS release is built without a Developer ID.'
+              echo '::warning::APPLE_MACOS_SIGNING_XCCONFIG is not set, so the macOS build is ad hoc signed.'
             fi
             cp macos/Runner/Configs/Unsigned.xcconfig "$signing_config"
             echo 'MACOS_DEVELOPER_ID=false' >> "$GITHUB_ENV"
@@ -77,24 +72,23 @@ jobs:
           echo "XCODE_XCCONFIG_FILE=$signing_config" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-flutter
+        if: matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '')
         with:
           platform: ${{ matrix.platform }}
           generated-code: true
 
-      # App Store Connect takes each build number once, like for iOS: the Mac App Store build gets
-      # the run's store build number (next-build-number), the one the IPA and the Play bundle carry
-      # too. The direct download takes it as well, so both macOS builds of a run match.
       - name: Give the build the store build number
-        if: inputs.release
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
         uses: ./.github/actions/set-build-number
         with:
           build: ${{ inputs.build-number }}
 
       - name: Build
+        if: matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '')
         run: make ${{ matrix.platform }}-release
 
       - name: Upload debug symbols to Sentry
-        if: inputs.release && inputs.upload-symbols
+        if: inputs.release && inputs.upload-symbols && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -104,9 +98,8 @@ jobs:
           dart pub global activate sentry_dart_plugin
           dart run sentry_dart_plugin
 
-      # AppIcon.icon (Icon Composer) needs Xcode 26 or later; older Xcode builds the app without any icon.
       - name: Check the app icon
-        if: inputs.release
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
         run: |
           app=build/macos/Build/Products/Release/Hiddify.app
           xcodebuild -version
@@ -115,7 +108,6 @@ jobs:
           done
           /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$app/Contents/Info.plist"
 
-      # The names must match prepare_release_notes.py, make_installer.sh and the README.
       - name: Collect the packages
         if: matrix.platform == 'macos'
         run: |
@@ -124,9 +116,8 @@ jobs:
           mv dist/*/*.dmg out/Hiddify-MacOS.dmg
           mv dist/*/*.pkg out/Hiddify-MacOS-Installer.pkg
 
-      # The names must match testflight.yml.
       - name: Collect the App Store packages
-        if: matrix.platform == 'macos-appstore'
+        if: matrix.platform == 'macos-appstore' && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         run: |
           ls -R dist
           mkdir -p out
@@ -150,12 +141,11 @@ jobs:
         run: bash macos/scripts/notarize-release.sh out/Hiddify-MacOS.dmg out/Hiddify-MacOS-Installer.pkg
 
       - name: Upload the artifact
-        if: inputs.release
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
         uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}
           path: out
           retention-days: 1
-          # The packages are compressed already.
           compression-level: 0
           if-no-files-found: error
