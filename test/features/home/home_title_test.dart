@@ -36,7 +36,7 @@ void main() {
         ),
       ),
     );
-    final title = find.textContaining('Hiddify', findRichText: true);
+    final title = find.textContaining('IRAN HIDE', findRichText: true);
     final first = tester.getTopLeft(title);
 
     expect(bundle.held, isTrue);
@@ -52,7 +52,7 @@ void main() {
 class _AppInfo extends AppInfo {
   @override
   Future<AppInfoEntity> build() async => const AppInfoEntity(
-    name: 'Hiddify',
+    name: 'IRAN HIDE',
     version: '5.9.15',
     buildNumber: '1',
     release: Release.general,
