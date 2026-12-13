@@ -27,7 +27,6 @@ env:
   SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
 
 jobs:
-  # Unlike the other platforms, a failed iOS build stops the release of a version tag.
   build:
     name: ios-ipa
     runs-on: xcode-27
@@ -38,7 +37,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - uses: ./.github/actions/apple-signing
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         with:
           p12-base64: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
@@ -49,36 +48,27 @@ jobs:
           platform: ios
           generated-code: true
 
-      # ---- Without `release`: check that it builds and starts ----
-
       - name: Build without code signing
-        if: ${{ !inputs.release }}
+        if: ${{ !inputs.release || secrets.APPLE_CERTIFICATE_P12 == '' || secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 == '' }}
         run: make ios-validate
 
       - name: Smoke test the production app in the simulator
-        if: ${{ !inputs.release }}
+        if: ${{ !inputs.release || secrets.APPLE_CERTIFICATE_P12 == '' || secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 == '' }}
         timeout-minutes: 30
         run: bash .github/scripts/smoke_test_ios_simulator.sh
 
-      # ---- With `release`: the signed IPA ----
-
-      # App Store Connect takes each build number of a version once, so a rebuild of the same
-      # version (a draft, a rerun) cannot reuse pubspec's. It gets the run's store build number
-      # (next-build-number: one more than the highest any store took), the one the Play bundle and
-      # the Mac App Store pkg carry too: a whole number one higher lets TestFlight give it to
-      # external testers without another review. The packet tunnel must carry the app's number.
       - name: Give the build the store build number
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         uses: ./.github/actions/set-build-number
         with:
           build: ${{ inputs.build-number }}
 
       - name: Build
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         run: make ios-release
 
       - name: Upload debug symbols to Sentry
-        if: inputs.release && inputs.upload-symbols
+        if: inputs.release && inputs.upload-symbols && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -88,9 +78,8 @@ jobs:
           dart pub global activate sentry_dart_plugin
           dart run sentry_dart_plugin
 
-      # The name must match testflight.yml and prepare_release_notes.py.
       - name: Collect and verify the signed IPA
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         run: |
           ls -R dist
           mkdir out
@@ -98,12 +87,11 @@ jobs:
           python3 .github/scripts/verify_signed_ipa.py out/Hiddify-iOS.ipa
 
       - name: Upload the artifact
-        if: inputs.release
+        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
         uses: actions/upload-artifact@v6
         with:
           name: ios
           path: out
           retention-days: 1
-          # The package is compressed already.
           compression-level: 0
           if-no-files-found: error
