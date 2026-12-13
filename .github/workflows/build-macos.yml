@@ -28,6 +28,7 @@ on:
 env:
   CHANNEL: ${{ inputs.channel }}
   SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+  HAS_APPLE_SIGNING: ${{ env.HAS_APPLE_SIGNING == 'true' }}
 
 jobs:
   build:
@@ -45,7 +46,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - uses: ./.github/actions/apple-signing
-        if: inputs.release && secrets.APPLE_CERTIFICATE_P12 != ''
+        if: inputs.release && env.HAS_APPLE_SIGNING == 'true'
         with:
           p12-base64: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
@@ -72,23 +73,23 @@ jobs:
           echo "XCODE_XCCONFIG_FILE=$signing_config" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-flutter
-        if: matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '')
+        if: matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true')
         with:
           platform: ${{ matrix.platform }}
           generated-code: true
 
       - name: Give the build the store build number
-        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true'))
         uses: ./.github/actions/set-build-number
         with:
           build: ${{ inputs.build-number }}
 
       - name: Build
-        if: matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != '')
+        if: matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true')
         run: make ${{ matrix.platform }}-release
 
       - name: Upload debug symbols to Sentry
-        if: inputs.release && inputs.upload-symbols && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
+        if: inputs.release && inputs.upload-symbols && (matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true'))
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -99,7 +100,7 @@ jobs:
           dart run sentry_dart_plugin
 
       - name: Check the app icon
-        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true'))
         run: |
           app=build/macos/Build/Products/Release/Hiddify.app
           xcodebuild -version
@@ -117,7 +118,7 @@ jobs:
           mv dist/*/*.pkg out/Hiddify-MacOS-Installer.pkg
 
       - name: Collect the App Store packages
-        if: matrix.platform == 'macos-appstore' && secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''
+        if: matrix.platform == 'macos-appstore' && env.HAS_APPLE_SIGNING == 'true'
         run: |
           ls -R dist
           mkdir -p out
@@ -141,7 +142,7 @@ jobs:
         run: bash macos/scripts/notarize-release.sh out/Hiddify-MacOS.dmg out/Hiddify-MacOS-Installer.pkg
 
       - name: Upload the artifact
-        if: inputs.release && (matrix.platform != 'macos-appstore' || (secrets.APPLE_CERTIFICATE_P12 != '' && secrets.APPLE_MOBILE_PROVISIONING_PROFILES_TARGZ_BASE64 != ''))
+        if: inputs.release && (matrix.platform != 'macos-appstore' || (env.HAS_APPLE_SIGNING == 'true'))
         uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}
