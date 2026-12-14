@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 const _apiBase = 'https://iran-hide-api.emadreza644.workers.dev';
+const _tokenKey = 'iran_hide_access_token';
+const _emailKey = 'iran_hide_account_email';
+const _secureStorage = FlutterSecureStorage();
 
 class IranHideAccountPage extends ConsumerStatefulWidget {
   const IranHideAccountPage({super.key});
@@ -16,6 +20,7 @@ class IranHideAccountPage extends ConsumerStatefulWidget {
 class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   final _dio = Dio(BaseOptions(
     baseUrl: _apiBase,
     connectTimeout: const Duration(seconds: 15),
@@ -27,12 +32,20 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
   String? _userEmail;
   String? _message;
   bool _busy = false;
+  bool _isRegister = false;
   int _synced = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     _dio.close();
     super.dispose();
   }
@@ -46,30 +59,82 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
     return error.toString();
   }
 
-  Future<void> _login() async {
+  Future<void> _restoreSession() async {
+    if (mounted) setState(() => _busy = true);
+    try {
+      final token = await _secureStorage.read(key: _tokenKey);
+      final savedEmail = await _secureStorage.read(key: _emailKey);
+      if (token == null || token.isEmpty) return;
+
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/me',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final user = response.data?['user'];
+      final email = user is Map && user['email'] is String
+          ? user['email'] as String
+          : savedEmail;
+      if (email == null || email.isEmpty) {
+        throw StateError('اطلاعات حساب از سرور معتبر نیست.');
+      }
+      if (!mounted) return;
+      setState(() {
+        _token = token;
+        _userEmail = email;
+        _email.text = email;
+        _message = 'حساب قبلی بازیابی شد.';
+      });
+    } catch (_) {
+      await _secureStorage.delete(key: _tokenKey);
+      await _secureStorage.delete(key: _emailKey);
+      if (mounted) setState(() => _message = 'نشست قبلی منقضی شده؛ دوباره وارد شو.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _authenticate() async {
     if (_busy) return;
+    if (_isRegister && _password.text != _confirmPassword.text) {
+      setState(() => _message = 'تکرار رمز عبور با رمز اصلی یکسان نیست.');
+      return;
+    }
+    if (_isRegister && _password.text.length < 12) {
+      setState(() => _message = 'رمز عبور باید حداقل ۱۲ کاراکتر باشد.');
+      return;
+    }
+
     setState(() {
       _busy = true;
       _message = null;
     });
     try {
       final response = await _dio.post<Map<String, dynamic>>(
-        '/api/app/login',
+        _isRegister ? '/api/app/register' : '/api/app/login',
         data: {'email': _email.text.trim(), 'password': _password.text},
       );
       final data = response.data ?? const <String, dynamic>{};
       final token = data['access_token'];
       final user = data['user'];
       if (token is! String || token.isEmpty || user is! Map || user['email'] is! String) {
-        throw StateError('پاسخ ورود سرور معتبر نیست.');
+        throw StateError('پاسخ احراز هویت سرور معتبر نیست.');
       }
+
+      final email = user['email'] as String;
+      await _secureStorage.write(key: _tokenKey, value: token);
+      await _secureStorage.write(key: _emailKey, value: email);
+      if (!mounted) return;
       setState(() {
         _token = token;
-        _userEmail = user['email'] as String;
-        _message = 'ورود موفق بود. حالا می‌توانی کانفیگ‌ها را همگام کنی.';
+        _userEmail = email;
+        _password.clear();
+        _confirmPassword.clear();
+        _message = _isRegister
+            ? 'حساب ساخته شد و ورود انجام شد.'
+            : 'ورود موفق بود؛ نشستت روی این دستگاه ذخیره شد.';
       });
     } catch (error) {
-      setState(() => _message = _errorText(error));
+      if (mounted) setState(() => _message = _errorText(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -107,7 +172,6 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           skipped++;
           continue;
         }
-
         if (ref.read(addProfileNotifierProvider).isLoading) {
           throw StateError('افزودن پروفایل دیگری در حال انجام است؛ کمی بعد دوباره همگام‌سازی کن.');
         }
@@ -123,11 +187,13 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
       }
 
       await prefs.setStringList(userKey, imported.toList());
-      setState(() => _message = added == 0
-          ? 'کانفیگ جدیدی برای افزودن نبود. موارد قبلی: $skipped'
-          : '$added کانفیگ اضافه شد. موارد قبلی: $skipped');
+      if (mounted) {
+        setState(() => _message = added == 0
+            ? 'کانفیگ جدیدی برای افزودن نبود. موارد قبلی: $skipped'
+            : '$added کانفیگ اضافه شد. موارد قبلی: $skipped');
+      }
     } catch (error) {
-      setState(() => _message = _errorText(error));
+      if (mounted) setState(() => _message = _errorText(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -142,9 +208,11 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           options: Options(headers: {'Authorization': 'Bearer $token'}),
         );
       } catch (_) {
-        // The local session is cleared even when the network is unavailable.
+        // Revoke may fail offline; local credentials are still removed.
       }
     }
+    await _secureStorage.delete(key: _tokenKey);
+    await _secureStorage.delete(key: _emailKey);
     if (!mounted) return;
     setState(() {
       _token = null;
@@ -170,10 +238,10 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
                 children: [
                   const Icon(Icons.cloud_sync_rounded, size: 34),
                   const SizedBox(height: 12),
-                  Text('همگام‌سازی کانفیگ‌ها', style: theme.textTheme.titleLarge),
+                  Text('حساب و همگام‌سازی', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
-                    'با حساب سایت وارد شو تا کانفیگ‌های ذخیره‌شده‌ات از فضای ابری دریافت و با سیستم اصلی پروفایل‌های Hiddify وارد شوند.',
+                    'با حساب IRAN HIDE وارد شو تا کانفیگ‌های ذخیره‌شده‌ات از فضای ابری دریافت و به پروفایل‌های برنامه اضافه شوند.',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ],
@@ -182,12 +250,26 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           ),
           const SizedBox(height: 18),
           if (_token == null) ...[
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('ورود'), icon: Icon(Icons.login)),
+                ButtonSegment(value: true, label: Text('ثبت‌نام'), icon: Icon(Icons.person_add_alt_1)),
+              ],
+              selected: {_isRegister},
+              onSelectionChanged: _busy
+                  ? null
+                  : (selection) => setState(() {
+                        _isRegister = selection.first;
+                        _message = null;
+                      }),
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               decoration: const InputDecoration(
-                labelText: 'ایمیل حساب',
+                labelText: 'ایمیل',
                 prefixIcon: Icon(Icons.email_outlined),
                 border: OutlineInputBorder(),
               ),
@@ -196,25 +278,39 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
             TextField(
               controller: _password,
               obscureText: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'رمز عبور',
-                prefixIcon: Icon(Icons.lock_outline),
-                border: OutlineInputBorder(),
+                helperText: _isRegister ? 'حداقل ۱۲ کاراکتر' : null,
+                prefixIcon: const Icon(Icons.lock_outline),
+                border: const OutlineInputBorder(),
               ),
-              onSubmitted: (_) => _login(),
+              onSubmitted: (_) => _isRegister ? null : _authenticate(),
             ),
+            if (_isRegister) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _confirmPassword,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'تکرار رمز عبور',
+                  prefixIcon: Icon(Icons.lock_reset_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (_) => _authenticate(),
+              ),
+            ],
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: _busy ? null : _login,
-              icon: const Icon(Icons.login_rounded),
-              label: const Text('ورود به حساب'),
+              onPressed: _busy ? null : _authenticate,
+              icon: Icon(_isRegister ? Icons.person_add_alt_1 : Icons.login_rounded),
+              label: Text(_isRegister ? 'ساخت حساب' : 'ورود به حساب'),
             ),
           ] else ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
               title: Text(_userEmail ?? 'حساب متصل است'),
-              subtitle: const Text('اتصال به حساب IRAN HIDE برقرار است'),
+              subtitle: const Text('نشست حساب روی این دستگاه ذخیره شده است'),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -242,7 +338,7 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           ],
           const SizedBox(height: 18),
           Text(
-            'نکته: نشست ورود فعلاً تا زمان بسته‌شدن برنامه در حافظه می‌ماند؛ برای امنیت، رمز عبور ذخیره نمی‌شود.',
+            'رمز عبور ذخیره نمی‌شود؛ فقط توکن نشست در فضای امن سیستم‌عامل نگهداری می‌شود. نشست سرور پس از ۷ روز منقضی می‌شود.',
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
