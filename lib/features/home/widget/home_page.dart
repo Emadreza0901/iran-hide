@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
@@ -136,6 +137,11 @@ class HomePage extends HookConsumerWidget {
                                 profile: profile,
                                 isMain: true,
                                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              ).animate().fadeIn(duration: 420.ms, curve: Curves.easeOut).slideY(
+                                begin: .035,
+                                end: 0,
+                                duration: 520.ms,
+                                curve: Curves.easeOutCubic,
                               ),
                               _ => const Text(""),
                             },
@@ -148,7 +154,22 @@ class HomePage extends HookConsumerWidget {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [ConnectionButton(), ActiveProxyDelayIndicator()],
+                                      children: [
+                                        ConnectionButton().animate().fadeIn(
+                                          duration: 650.ms,
+                                          curve: Curves.easeOutCubic,
+                                        ).slideY(
+                                          begin: .055,
+                                          end: 0,
+                                          duration: 700.ms,
+                                          curve: Curves.easeOutCubic,
+                                        ),
+                                        ActiveProxyDelayIndicator().animate().fadeIn(
+                                          delay: 180.ms,
+                                          duration: 500.ms,
+                                          curve: Curves.easeOut,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                   ActiveProxyFooter(),
