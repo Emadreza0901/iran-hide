@@ -108,7 +108,7 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           continue;
         }
 
-        await ref.read(addProfileNotifierProvider.notifier).addClipboard(config);
+        await ref.read(addProfileNotifierProvider.notifier).addClipboard(config, name: name);
         final result = ref.read(addProfileNotifierProvider);
         if (result.hasError) {
           throw StateError('افزودن «$name» ناموفق بود: ${result.error}');
