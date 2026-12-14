@@ -101,7 +101,7 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
   void _onRetry(ProfileDownloadFailure failure, int next, int of) =>
       ref.read(addProfileRetryProvider.notifier).set((failure: failure, next: next, of: of));
 
-  Future<void> addClipboard(String rawInput) async {
+  Future<void> addClipboard(String rawInput, {String? name}) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -123,14 +123,23 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
         loggy.debug("adding remote profile");
         task = _profilesRepo.upsertRemote(
           rs.url,
-          userOverride: rs.name.isNotEmpty ? UserOverride(name: rs.name) : null,
+          userOverride: name?.isNotEmpty == true
+              ? UserOverride(name: name!)
+              : rs.name.isNotEmpty
+              ? UserOverride(name: rs.name)
+              : null,
           cancelToken: _cancelToken = CancelToken(),
           activate: true,
           onRetry: _onRetry,
         );
       } else {
         loggy.debug("adding profile, content");
-        task = _profilesRepo.addLocal(safeDecodeBase64(input)).map((_) => unit);
+        task = _profilesRepo
+            .addLocal(
+              safeDecodeBase64(input),
+              userOverride: name?.isNotEmpty == true ? UserOverride(name: name!) : null,
+            )
+            .map((_) => unit);
       }
       return await task
           .match(
