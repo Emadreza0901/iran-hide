@@ -152,6 +152,12 @@ class SettingsPage extends HookConsumerWidget {
             namedLocation: context.namedLocation('general'),
           ),
           SettingsSection(
+            title: 'حساب IRAN HIDE',
+            icon: Icons.cloud_sync_rounded,
+            subtitle: const Text('ورود و همگام‌سازی کانفیگ‌ها'),
+            namedLocation: context.namedLocation('iranHideAccount'),
+          ),
+          SettingsSection(
             title: t.pages.settings.subscription.title,
             icon: Icons.badge_rounded,
             subtitle: Text(t.pages.settings.subscription.subtitle),
