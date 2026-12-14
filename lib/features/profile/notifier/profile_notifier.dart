@@ -115,6 +115,7 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
         loggy.debug("adding remote profile, encrypted link");
         task = _profilesRepo.upsertRemote(
           input.trim(),
+          userOverride: name?.isNotEmpty == true ? UserOverride(name: name!) : null,
           cancelToken: _cancelToken = CancelToken(),
           activate: true,
           onRetry: _onRetry,
