@@ -127,7 +127,83 @@ var worker_default = {
       }
       if (method === "GET" && env.ASSETS) {
         const asset = await env.ASSETS.fetch(request);
-        if (asset.status !== 404) return asset;
+        if (asset.status !== 404) {
+          const contentType = asset.headers.get("Content-Type") || "";
+          if ((path === "/" || path === "/index.html") && contentType.includes("text/html")) {
+            const html = await asset.text();
+            const styles = `
+              <style>
+                #ih-boot {
+                  position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;
+                  background:radial-gradient(ellipse at 50% 42%,rgba(32,111,190,.23),transparent 42%),
+                    radial-gradient(ellipse at 85% 12%,rgba(119,72,214,.15),transparent 35%),#071426;
+                  opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease;
+                }
+                #ih-boot:before,#ih-boot:after {
+                  content:"";position:absolute;width:52vmax;height:52vmax;border-radius:50%;
+                  border:1px solid rgba(126,181,255,.08);animation:ih-orbit 18s linear infinite;
+                }
+                #ih-boot:after {width:72vmax;height:72vmax;animation-duration:27s;animation-direction:reverse}
+                #ih-boot.ih-hidden {opacity:0;visibility:hidden;pointer-events:none}
+                .ih-center {position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:18px}
+                .ih-mark {position:relative;width:78px;height:78px;display:grid;place-items:center}
+                .ih-mark:before {content:"";position:absolute;inset:0;border-radius:24px;
+                  background:linear-gradient(145deg,#2589e8,#7255d9);box-shadow:0 12px 50px #2589e847;
+                  animation:ih-pulse 2.2s ease-in-out infinite}
+                .ih-mark:after {content:"";position:absolute;inset:-8px;border:2px solid transparent;
+                  border-top-color:#83c7ff;border-right-color:#83c7ff4d;border-radius:29px;
+                  animation:ih-spin 1.5s linear infinite}
+                .ih-mark b {position:relative;color:white;font:800 29px/1 system-ui,sans-serif;letter-spacing:-2px}
+                .ih-name {color:#f4f8ff;font:750 17px/1 system-ui,sans-serif;letter-spacing:.24em;margin-left:.24em}
+                .ih-caption {color:#8ea6c4;font:500 12px/1.5 system-ui,sans-serif;letter-spacing:.08em}
+                .ih-dots {display:flex;gap:7px}.ih-dots i {width:5px;height:5px;border-radius:50%;background:#68baff;
+                  animation:ih-dot 1s ease-in-out infinite}.ih-dots i:nth-child(2){animation-delay:.15s}
+                .ih-dots i:nth-child(3){animation-delay:.3s}
+                flutter-view {animation:ih-enter .75s cubic-bezier(.2,.75,.25,1) both}
+                @keyframes ih-spin {to{transform:rotate(360deg)}}
+                @keyframes ih-orbit {to{transform:rotate(360deg)}}
+                @keyframes ih-pulse {50%{transform:scale(.94);box-shadow:0 8px 34px #2589e82e}}
+                @keyframes ih-dot {0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
+                @keyframes ih-enter {from{opacity:0;transform:translateY(9px) scale(.992)}to{opacity:1;transform:none}}
+                @media(prefers-reduced-motion:reduce) {
+                  #ih-boot:before,#ih-boot:after,.ih-mark:before,.ih-mark:after,.ih-dots i,flutter-view{animation:none!important}
+                  #ih-boot{transition:none}
+                }
+              </style>`;
+            const boot = `
+              <div id="ih-boot" role="status" aria-label="Loading IRAN HIDE">
+                <div class="ih-center"><div class="ih-mark"><b>IH</b></div>
+                  <div class="ih-name">IRAN HIDE</div><div class="ih-caption">Preparing a private connection</div>
+                  <div class="ih-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <script>
+                (() => {
+                  const boot = document.getElementById("ih-boot");
+                  let done = false;
+                  const hide = () => {
+                    if (done) return; done = true; boot.classList.add("ih-hidden");
+                    setTimeout(() => boot.remove(), 650);
+                  };
+                  const watch = new MutationObserver(() => {
+                    if (document.querySelector("flutter-view")) {
+                      watch.disconnect(); requestAnimationFrame(() => requestAnimationFrame(hide));
+                    }
+                  });
+                  watch.observe(document.documentElement, {childList:true,subtree:true});
+                  window.addEventListener("error", hide, {once:true});
+                  setTimeout(hide, 15000);
+                })();
+              </script>`;
+            const animated = html.includes("</head>") && html.includes("<body")
+              ? html.replace("</head>", styles + "</head>").replace(/<body([^>]*)>/i, "<body$1>" + boot)
+              : html;
+            const headers = new Headers(asset.headers);
+            headers.set("Cache-Control", "no-cache");
+            return new Response(animated, { status: asset.status, statusText: asset.statusText, headers });
+          }
+          return asset;
+        }
       }
       if ((path === "/api/register" || path === "/api/app/register") && method === "POST") {
         const isAppRequest = path === "/api/app/register";
