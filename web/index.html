@@ -14,19 +14,89 @@
   <link rel="icon" type="image/svg+xml" href="iran-hide.svg">
   <title>IRAN HIDE</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { min-height: 100%; margin: 0; background: #071426; }
+    #boot-screen {
+      position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
+      overflow: hidden; background:
+        radial-gradient(ellipse at 50% 42%, rgba(32,111,190,.22), transparent 42%),
+        radial-gradient(ellipse at 85% 12%, rgba(119,72,214,.13), transparent 35%),
+        #071426;
+      opacity: 1; visibility: visible;
+      transition: opacity .55s ease, visibility .55s ease;
+    }
+    #boot-screen::before, #boot-screen::after {
+      content: ""; position: absolute; width: 52vmax; height: 52vmax; border-radius: 50%;
+      border: 1px solid rgba(126,181,255,.075); animation: orbit 18s linear infinite;
+    }
+    #boot-screen::after { width: 72vmax; height: 72vmax; animation-duration: 27s; animation-direction: reverse; }
+    #boot-screen.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .boot-mark { position: relative; width: 78px; height: 78px; display: grid; place-items: center; }
+    .boot-mark::before {
+      content: ""; position: absolute; inset: 0; border-radius: 24px;
+      background: linear-gradient(145deg,#2589e8,#7255d9);
+      box-shadow: 0 12px 50px rgba(37,137,232,.28);
+      animation: mark-pulse 2.2s ease-in-out infinite;
+    }
+    .boot-mark::after {
+      content: ""; position: absolute; inset: -8px; border: 2px solid transparent;
+      border-top-color: #83c7ff; border-right-color: rgba(131,199,255,.3);
+      border-radius: 29px; animation: spin 1.5s linear infinite;
+    }
+    .boot-mark span { position: relative; z-index: 1; color: white; font: 800 29px/1 system-ui,sans-serif; letter-spacing: -2px; }
+    .boot-name { color: #f4f8ff; font: 750 17px/1 system-ui,sans-serif; letter-spacing: .24em; margin-left: .24em; }
+    .boot-caption { color: #8ea6c4; font: 500 12px/1.5 system-ui,sans-serif; letter-spacing: .08em; }
+    .boot-dots { display: flex; gap: 7px; margin-top: 2px; }
+    .boot-dots i { width: 5px; height: 5px; border-radius: 50%; background: #68baff; animation: dot 1s ease-in-out infinite; }
+    .boot-dots i:nth-child(2) { animation-delay: .15s; }
+    .boot-dots i:nth-child(3) { animation-delay: .3s; }
+    flutter-view { animation: app-enter .75s cubic-bezier(.2,.75,.25,1) both; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes mark-pulse { 50% { transform: scale(.94); box-shadow: 0 8px 34px rgba(37,137,232,.18); } }
+    @keyframes dot { 0%,80%,100% { opacity: .35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-5px); } }
+    @keyframes app-enter { from { opacity: 0; transform: translateY(9px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-screen::before, #boot-screen::after, .boot-mark::before, .boot-mark::after, .boot-dots i, flutter-view { animation: none !important; }
+      #boot-screen { transition: none; }
+    }
+  </style>
   <script>const serviceWorkerVersion = null;</script>
   <script src="flutter.js" defer></script>
 </head>
 <body>
+  <div id="boot-screen" role="status" aria-label="Loading IRAN HIDE">
+    <div class="boot-content">
+      <div class="boot-mark"><span>IH</span></div>
+      <div class="boot-name">IRAN HIDE</div>
+      <div class="boot-caption">Preparing a private connection</div>
+      <div class="boot-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+  </div>
   <script>
-    window.addEventListener('load', function() {
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: { serviceWorkerVersion: serviceWorkerVersion },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) { appRunner.runApp(); });
-        }
+    (function () {
+      const screen = document.getElementById('boot-screen');
+      let hidden = false;
+      function hideBootScreen() {
+        if (hidden) return;
+        hidden = true;
+        screen.classList.add('is-hidden');
+        window.setTimeout(() => screen.remove(), 650);
+      }
+      window.addEventListener('load', function () {
+        _flutter.loader.loadEntrypoint({
+          serviceWorker: { serviceWorkerVersion: serviceWorkerVersion },
+          onEntrypointLoaded: function (engineInitializer) {
+            engineInitializer.initializeEngine().then(function (appRunner) {
+              appRunner.runApp();
+              requestAnimationFrame(() => requestAnimationFrame(hideBootScreen));
+            }).catch(hideBootScreen);
+          }
+        }).catch(hideBootScreen);
       });
-    });
+      window.setTimeout(hideBootScreen, 15000);
+    })();
   </script>
 </body>
 </html>
