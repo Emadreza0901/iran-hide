@@ -108,12 +108,16 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
           continue;
         }
 
+        if (ref.read(addProfileNotifierProvider).isLoading) {
+          throw StateError('افزودن پروفایل دیگری در حال انجام است؛ کمی بعد دوباره همگام‌سازی کن.');
+        }
         await ref.read(addProfileNotifierProvider.notifier).addClipboard(config, name: name);
         final result = ref.read(addProfileNotifierProvider);
         if (result.hasError) {
           throw StateError('افزودن «$name» ناموفق بود: ${result.error}');
         }
         imported.add(id);
+        await prefs.setStringList(userKey, imported.toList());
         added++;
         if (mounted) setState(() => _synced = added);
       }
