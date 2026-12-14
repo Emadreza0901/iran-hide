@@ -199,6 +199,10 @@ var worker_default = {
               ? html.replace("</head>", styles + "</head>").replace(/<body([^>]*)>/i, "<body$1>" + boot)
               : html;
             const headers = new Headers(asset.headers);
+            headers.delete("Content-Length");
+            headers.delete("Content-Encoding");
+            headers.delete("Content-MD5");
+            headers.delete("ETag");
             headers.set("Cache-Control", "no-cache");
             return new Response(animated, { status: asset.status, statusText: asset.statusText, headers });
           }
