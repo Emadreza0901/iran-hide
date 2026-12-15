@@ -137,6 +137,8 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
             ? 'حساب ساخته شد و ورود انجام شد.'
             : 'ورود موفق بود؛ نشستت روی این دستگاه ذخیره شد.';
       });
+      await ref.read(Preferences.iranHideAccessGranted.notifier).update(true);
+      if (mounted) context.go('/home');
     } catch (error) {
       if (mounted) setState(() => _message = _errorText(error));
     } finally {
@@ -337,6 +339,16 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      await ref.read(Preferences.iranHideAccessGranted.notifier).update(true);
+                      if (context.mounted) context.go('/home');
+                    },
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: const Text('ادامه به برنامه'),
+            ),
+            OutlinedButton.icon(
               onPressed: _busy ? null : _sync,
               icon: const Icon(Icons.sync_rounded),
               label: const Text('همگام‌سازی کانفیگ‌ها'),
