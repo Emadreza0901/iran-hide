@@ -145,7 +145,7 @@ class HomePage extends HookConsumerWidget {
                               ),
                               _ => const Text(""),
                             },
-                            const SliverFillRemaining(
+                            SliverFillRemaining(
                               hasScrollBody: false,
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
