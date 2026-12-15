@@ -102,6 +102,10 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
             );
           }
           return '/home';
+        } else if (!ref.read(Preferences.iranHideAccessGranted) &&
+            state.matchedLocation != '/settings/iran-hide-account') {
+          // Require account sign-in on launch, while allowing a remembered guest choice.
+          return '/settings/iran-hide-account';
         } else if (url != null && isHomeWidgetLink(Uri.parse(url))) {
           // A tap on a home screen widget
           return homeWidgetLinkLocation(ref, Uri.parse(url));
