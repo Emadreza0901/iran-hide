@@ -40,8 +40,7 @@ on:
         default: dev
       platforms:
         description: >-
-          all, ipa-apk to build only the iOS IPA and the Android APKs, apk for the APKs alone or
-          aab for the Google Play bundle alone (to fix those quickly). These publish nothing: no release, draft, store upload or cache pruning.
+          all, all-no-ios to build all supported platforms with or without iOS, ipa-apk to build only iOS and Android APKs, apk for APKs alone or aab for the Google Play bundle alone.
         type: string
         default: all
 
@@ -66,6 +65,7 @@ jobs:
         uses: ./.github/actions/next-build-number
 
       - name: Validate the iOS release configuration
+        if: inputs.platforms != 'all-no-ios'
         run: python3 .github/scripts/validate_ios_release_config.py
 
       - uses: ./.github/actions/setup-flutter
@@ -130,7 +130,7 @@ jobs:
         ${{ inputs.platforms == 'all' && '["apk", "aab"]' || inputs.platforms == 'aab' && '["aab"]' || '["apk"]' }}
 
   linux:
-    if: inputs.platforms == 'all'
+    if: inputs.platforms == 'all' || inputs.platforms == 'all-no-ios'
     needs: codegen
     uses: ./.github/workflows/build-linux.yml
     secrets: inherit
@@ -203,7 +203,7 @@ jobs:
   # with no build at all the previous draft stays.
   draft:
     if: >-
-      !cancelled() && inputs.upload-artifact && inputs.platforms == 'all' && needs.test.result == 'success' &&
+      !cancelled() && inputs.upload-artifact && (inputs.platforms == 'all' || inputs.platforms == 'all-no-ios') && needs.test.result == 'success' &&
       (needs.release.result == 'success' || needs.release.result == 'skipped')
     needs: [test, android, linux, windows, macos, ios, release]
     runs-on: ubuntu-latest
@@ -243,7 +243,7 @@ jobs:
 
   # Like the releases, it waits for every build, also those it does not upload.
   testflight:
-    if: inputs.upload-artifact && inputs.platforms == 'all'
+    if: inputs.upload-artifact && (inputs.platforms == 'all' || inputs.platforms == 'all-no-ios')
     needs: [codegen, test, android, linux, windows, macos, ios]
     uses: ./.github/workflows/testflight.yml
     secrets: inherit
