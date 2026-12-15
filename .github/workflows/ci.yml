@@ -11,9 +11,9 @@ on:
         type: boolean
         default: true
       platforms:
-        description: What to build. ipa-apk builds only the iOS IPA and the Android APKs, apk only the APKs, aab only the Google Play bundle; these publish nothing.
+        description: What to build. all-no-ios builds Android, Linux, Windows and macOS without iOS; ipa-apk builds only iOS and Android APKs; apk/aab build Android only.
         type: choice
-        options: [all, ipa-apk, apk, aab]
+        options: [all, all-no-ios, ipa-apk, apk, aab]
         default: all
 
 concurrency:
