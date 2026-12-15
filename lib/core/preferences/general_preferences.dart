@@ -20,6 +20,13 @@ abstract class Preferences {
     overrideValue: _debugIntroPage && kDebugMode ? false : null,
   );
 
+  /// Whether the user has chosen to enter the app without an IRAN HIDE account,
+  /// or has successfully signed in on this installation.
+  static final iranHideAccessGranted = PreferencesNotifier.create<bool, bool>(
+    "iran_hide_access_granted",
+    false,
+  );
+
   // Null means that auto selection has not been performed yet.
   static final autoAppsSelectionRegion = PreferencesNotifier.create<Region?, String?>(
     "auto_apps_selection_region",
