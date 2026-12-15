@@ -146,7 +146,7 @@ jobs:
       build-number: ${{ needs.codegen.outputs.build-number }}
 
   windows:
-    if: inputs.platforms == 'all'
+    if: inputs.platforms == 'all' || inputs.platforms == 'all-no-ios'
     needs: codegen
     uses: ./.github/workflows/build-windows.yml
     secrets: inherit
@@ -160,7 +160,7 @@ jobs:
     with: *build-inputs
 
   macos:
-    if: inputs.platforms == 'all'
+    if: inputs.platforms == 'all' || inputs.platforms == 'all-no-ios'
     needs: codegen
     uses: ./.github/workflows/build-macos.yml
     secrets: inherit
@@ -243,7 +243,7 @@ jobs:
 
   # Like the releases, it waits for every build, also those it does not upload.
   testflight:
-    if: inputs.upload-artifact && (inputs.platforms == 'all' || inputs.platforms == 'all-no-ios')
+    if: inputs.upload-artifact && inputs.platforms == 'all'
     needs: [codegen, test, android, linux, windows, macos, ios]
     uses: ./.github/workflows/testflight.yml
     secrets: inherit
