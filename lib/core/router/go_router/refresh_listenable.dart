@@ -15,6 +15,7 @@ class RefreshListenable extends ChangeNotifier {
       }
     });
     ref.listen(Preferences.introCompleted, (_, _) => notifyListeners());
+    ref.listen(Preferences.iranHideAccessGranted, (_, _) => notifyListeners());
   }
   final Ref ref;
 }
