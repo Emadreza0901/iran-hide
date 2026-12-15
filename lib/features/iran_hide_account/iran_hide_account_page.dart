@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
@@ -77,6 +79,8 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
       if (email == null || email.isEmpty) {
         throw StateError('اطلاعات حساب از سرور معتبر نیست.');
       }
+      if (!mounted) return;
+      await ref.read(Preferences.iranHideAccessGranted.notifier).update(true);
       if (!mounted) return;
       setState(() {
         _token = token;
@@ -213,6 +217,7 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
     }
     await _secureStorage.delete(key: _tokenKey);
     await _secureStorage.delete(key: _emailKey);
+    await ref.read(Preferences.iranHideAccessGranted.notifier).update(false);
     if (!mounted) return;
     setState(() {
       _token = null;
@@ -236,7 +241,14 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.cloud_sync_rounded, size: 34),
+                  Row(
+                    children: [
+                      Icon(Icons.shield_moon_rounded, size: 32, color: theme.colorScheme.primary),
+                      const SizedBox(width: 10),
+                      Text('IRAN HIDE', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   const SizedBox(height: 12),
                   Text('حساب و همگام‌سازی', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
@@ -264,6 +276,17 @@ class _IranHideAccountPageState extends ConsumerState<IranHideAccountPage> {
                       }),
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      await ref.read(Preferences.iranHideAccessGranted.notifier).update(true);
+                      if (context.mounted) context.go('/home');
+                    },
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: const Text('ادامه بدون حساب'),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
