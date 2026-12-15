@@ -1,5 +1,4 @@
-# Manual build of a branch: tests, builds every platform and, with `upload-artifact`, publishes
-# the builds as the `draft` release and to TestFlight. See build.yml.
+# Manual build of a branch: tests and selected platform builds. See build.yml.
 # Run it from the Actions tab or with `gh workflow run ci.yml --ref <branch>`.
 name: CI
 
@@ -11,10 +10,10 @@ on:
         type: boolean
         default: true
       platforms:
-        description: What to build. all-no-ios builds Android, Linux, Windows and macOS without iOS; ipa-apk builds only iOS and Android APKs; apk/aab build Android only.
+        description: What to build. all-no-ios builds Android, Linux, Windows and macOS without iOS; all includes iOS; ipa-apk builds only iOS and Android APKs; apk/aab build Android only.
         type: choice
-        options: [all, all-no-ios, ipa-apk, apk, aab]
-        default: all
+        options: [all-no-ios, all, ipa-apk, apk, aab]
+        default: all-no-ios
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
